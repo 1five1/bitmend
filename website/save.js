@@ -2,13 +2,14 @@ const direct = item => !!(item.dir || item.gone && item.root) && !item.inner;
 const picked = name => document.querySelector(`input[name=${name}]:checked`)?.value;
 const ways = () => `${picked('way')}${picked('names')}`;
 const beside = item => picked('way') === 'beside' && direct(item);
-const replaces = item => beside(item) && picked('names') === 'same' && !item.gone && !item.draw && !item.found;
+const replaces = item => beside(item) && picked('names') === 'same' && !item.gone && !item.draw && item.way !== 'clear' && !item.found;
 const saveWord = item => replaces(item) ? 'Replace the broken one' : beside(item) ? 'Save next to it' : 'Download';
 const plan = () => under.filter(i => canSave(i) && (i.inner || i.state !== 'unsure' || i.gone && $('gone').checked));
 
 function savedName(item, name) {
   if (item.gone || item.inner) return name;
-  if ((item.jpg || item.zip) && item.out) name = `${cut(name)[0]}.${item.jpg ? 'jpg' : 'zip'}`;
+  if (item.way === 'clear') name = `${cut(name)[0]}.png`;
+  else if ((item.jpg || item.zip) && item.out) name = `${cut(name)[0]}.${item.jpg ? 'jpg' : 'zip'}`;
   const [stem, ext] = cut(name);
   if (item.found) return stem + (FOUND[item.state] ?? '_repaired') + ext;
   if (item.draw) return `${stem}_drawn${ext}`;

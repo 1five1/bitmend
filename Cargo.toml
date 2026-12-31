@@ -1,0 +1,29 @@
+[package]
+name = "bitmend"
+version = "0.9.2"
+edition = "2021"
+description = "Repair damaged photos, videos, music, PDF, ZIP, Office and more, without a healthy copy"
+license = "MIT"
+readme = "README.md"
+keywords = ["repair", "corrupted", "jpeg", "recovery", "zip"]
+categories = ["command-line-utilities"]
+
+[dependencies]
+
+[[bin]]
+name = "bitmend"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+debug = false
+panic = "unwind"
+
+[profile.trials]
+inherits = "release"
+lto = "off"
+codegen-units = 64
+opt-level = 2
+incremental = true

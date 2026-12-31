@@ -1,0 +1,95 @@
+name: Programs
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: ${{ matrix.program }}
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - program: bitmend-windows.exe
+            machine: windows-2022
+            flags: -C target-feature=+crt-static
+            targets: x86_64-pc-windows-msvc
+          - program: bitmend-mac
+            machine: macos-15-intel
+            flags: ""
+            targets: aarch64-apple-darwin x86_64-apple-darwin
+          - program: bitmend-linux
+            machine: ubuntu-22.04
+            flags: -C target-feature=+crt-static
+            targets: x86_64-unknown-linux-gnu
+          - program: bitmend-linux-arm
+            machine: ubuntu-22.04-arm
+            flags: -C target-feature=+crt-static
+            targets: aarch64-unknown-linux-gnu
+    defaults:
+      run:
+        shell: bash
+    env:
+      RUSTFLAGS: ${{ matrix.flags }}
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Get Rust ready
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          rustup target add ${{ matrix.targets }}
+      - name: Build
+        run: |
+          mkdir programs
+          for target in ${{ matrix.targets }}; do cargo build --locked --release --target "$target"; done
+          if [ "${{ runner.os }}" = macOS ]; then
+            lipo -create -output "programs/${{ matrix.program }}" target/*-apple-darwin/release/bitmend
+            codesign --force --sign - "programs/${{ matrix.program }}"
+          elif [ "${{ runner.os }}" = Windows ]; then
+            cp target/${{ matrix.targets }}/release/bitmend.exe "programs/${{ matrix.program }}"
+          else
+            cp target/${{ matrix.targets }}/release/bitmend "programs/${{ matrix.program }}"
+          fi
+      - name: Break pictures and repair them
+        run: |
+          python=$(command -v python3 || command -v python)
+          "$python" .github/scripts/try.py "programs/${{ matrix.program }}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ${{ matrix.program }}
+          path: programs/${{ matrix.program }}
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          path: programs
+          merge-multiple: true
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          cd programs
+          sha256sum bitmend-* > checksums.txt
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --title "bitmend ${TAG#v}" --notes "Ready-to-run programs for Windows, Mac and Linux. The front page shows how to use them." bitmend-* checksums.txt

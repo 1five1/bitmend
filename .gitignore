@@ -1,0 +1,8 @@
+/target
+/website/target
+*.jpg
+*.jpeg
+*.png
+!images/*.png
+!images/example.jpg
+!website/samples/*.jpg

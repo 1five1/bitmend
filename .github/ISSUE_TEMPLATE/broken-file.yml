@@ -1,0 +1,28 @@
+name: Send a broken file
+description: It wasn't repaired, or it was repaired wrong.
+title: "Broken file: "
+body:
+  - type: textarea
+    id: file
+    attributes:
+      label: The broken file
+      description: Drag it in here. Put it in a ZIP if GitHub refuses it. If you have a healthy copy too, add that as well.
+    validations:
+      required: true
+  - type: textarea
+    id: story
+    attributes:
+      label: What happened to it?
+      description: For example a bad USB stick, a recovery program, or a camera that switched off.
+  - type: input
+    id: answer
+    attributes:
+      label: What did the tool say?
+      placeholder: not fixed
+  - type: checkboxes
+    id: ok
+    attributes:
+      label: Before you send it
+      options:
+        - label: This page is public. I'm allowed to share this file, there's nothing private in it, and it may be used to test and improve this tool.
+          required: true
